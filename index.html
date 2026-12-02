@@ -49,16 +49,19 @@ function chart(){const W=640,H=220,pad=30,mx=Math.max(1,...R.map(r=>Math.max(r.t
  R.forEach((r,i)=>{const x=pad+i*bw,h1=(r.tg||0)/mx*(H-60),h2=(r.rec||0)/mx*(H-60);
  s+=`<rect x="${x+bw*.12}" y="${H-30-h1}" width="${bw*.34}" height="${h1}" fill="#8C2A90" rx="3"/><rect x="${x+bw*.5}" y="${H-30-h2}" width="${bw*.34}" height="${h2}" fill="#22C1F2" rx="3"/><text x="${x+bw*.29}" y="${H-34-h1}" font-size="11" text-anchor="middle" fill="currentColor">${r.tg??""}</text><text x="${x+bw*.67}" y="${H-34-h2}" font-size="11" text-anchor="middle" fill="currentColor">${r.rec}</text><text x="${x+bw/2}" y="${H-10}" font-size="11" text-anchor="middle" fill="currentColor">${MN[+r.id.split("-")[1]-1]}</text>`});
  return s+`</svg><p class="note"><span style="color:#8C2A90">■</span> المستهدف &nbsp; <span style="color:#22C1F2">■</span> المستقبل</p>`}
-function go(t,id){tab=t;q="";if(id)cur=id;render();window.scrollTo(0,0)}
+function go(t,id){tab=t;q="";if(id)cur=id;const h="#"+t+(t==="mon"?"/"+cur:"");if(location.hash!==h)history.pushState(null,"",h);render();window.scrollTo(0,0)}
+function pick(id){cur=id;history.replaceState(null,"","#mon/"+id);show()}
+function route(){const[t,id]=location.hash.slice(1).split("/");tab=TABS.some(x=>x[0]===t)?t:"sum";if(id&&M.some(m=>m.id===id))cur=id;q="";render()}
+window.addEventListener("popstate",route);
 function nav(){document.getElementById("nav").innerHTML=TABS.map(t=>`<button class="${t[0]===tab&&!q?"on":""}" onclick="go('${t[0]}')">${t[1]}</button>`).join("")+`<input id="q" type="search" placeholder="ابحث بالكود أو الاسم…" value="${esc(q)}">`;
- const i=document.getElementById("q");i.oninput=()=>{q=i.value.trim();body();document.querySelectorAll("nav button").forEach((b,k)=>b.classList.toggle("on",!q&&TABS[k][0]===tab))}}
-function render(){nav();body()}
+ const i=document.getElementById("q");i.oninput=()=>{q=i.value.trim();show();document.querySelectorAll("nav button").forEach((b,k)=>b.classList.toggle("on",!q&&TABS[k][0]===tab))}}
+function render(){nav();show()}
 function search(){const n=s=>String(s||"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g,"");const k=n(q);const rows=[];
  R.forEach(r=>{r.m.cases.forEach(c=>rows.push([fd(r.date),"كشف",c,c.d+(c.s?" — "+(c.s==="d"?"تم تسليم سماعة":"في انتظار سماعة"):"")]));r.m.maint.forEach(c=>rows.push([fd(r.date),"صيانة",c,c.svc]))});
  const L=M[M.length-1];(L.examWait||[]).forEach(c=>rows.push(["—","انتظار كشف",c,c.note]));(L.maintWait||[]).forEach(c=>rows.push(["—","انتظار صيانة",c,c.note]));
  const f=rows.filter(x=>String(x[2].code||"").includes(q)||n(x[2].n).includes(k));
  return `<h2>نتائج البحث عن «${esc(q)}» (${f.length})</h2>`+tbl(["الكود","الاسم","السن","الجلسة","النوع","التفاصيل"],f.map(x=>`<tr>${cd(x[2])}<td>${esc(x[2].n)}</td><td>${nf(x[2].a)}</td><td>${x[0]}</td><td>${x[1]}</td><td>${esc(x[3])}</td></tr>`))}
-function body(){const el=document.getElementById("main");let h="";
+function show(){const el=document.getElementById("main");let h="";
  if(R.length)document.getElementById("sub").textContent="عيادة الجيزة الثابتة — "+mname(R[0].id)+" إلى "+mname(R[R.length-1].id);
  if(q){el.innerHTML=search();return}
  if(tab==="sum"){const T=R.reduce((a,r)=>a+(r.tg||0),0),Rc=R.reduce((a,r)=>a+r.rec,0),A=R.reduce((a,r)=>a+r.aids.length,0),W=R.reduce((a,r)=>a+r.wait.length,0),Mn=R.reduce((a,r)=>a+r.mn,0);
@@ -66,7 +69,7 @@ function body(){const el=document.getElementById("main");let h="";
   +"<h3>الأداء حسب الجلسة</h3><div class=\"box\">"+chart()+"</div><h3>تفاصيل الجلسات (اضغط على الصف)</h3>"
   +tbl(["الجلسة","المستهدف","المستقبل","التحقيق","سماعات","صيانة"],R.map(r=>`<tr class="click" onclick="go('mon','${r.id}')"><td>${fd(r.date)}</td><td>${nf(r.tg)}</td><td>${r.rec}</td><td>${pc(r.rec,r.tg)}</td><td>${r.aids.length}</td><td>${r.mn}</td></tr>`),`<tr class="tot"><td>الإجمالي</td><td>${T}</td><td>${Rc}</td><td>${pc(Rc,T)}</td><td>${A}</td><td>${Mn}</td></tr>`)}
  if(tab==="mon"){const r=R.find(x=>x.id===cur)||R[0],m=r.m;
-  h+="<h2>التقارير الشهرية</h2><div class=\"chips\">"+M.map(x=>`<button class="${x.id===cur?"on":""}" onclick="cur='${x.id}';body()">${mname(x.id)}</button>`).join("")+`</div><h3>تقرير ${mname(r.id)} — جلسة ${fd(r.date)}</h3>`
+  h+="<h2>التقارير الشهرية</h2><div class=\"chips\">"+M.map(x=>`<button class="${x.id===cur?"on":""}" onclick="pick('${x.id}')">${mname(x.id)}</button>`).join("")+`</div><h3>تقرير ${mname(r.id)} — جلسة ${fd(r.date)}</h3>`
   +kp([[nf(r.tg),"مستهدف"],[r.rec,"مستقبل"],[pc(r.rec,r.tg),"تحقيق"],[r.aids.length,"سماعات"],[r.wait.length,"في الانتظار"],[r.mn,"صيانة"]])
   +"<h3>حالات الكشف</h3>"+tbl(["م","الكود","الاسم","السن","التشخيص","السماعة"],m.cases.map((c,i)=>`<tr><td>${i+1}</td>${cd(c)}<td>${esc(c.n)}</td><td>${nf(c.a)}</td><td>${esc(c.d)}${c.note?`<div class="note">${esc(c.note)}</div>`:""}</td><td>${badge(c.s)}</td></tr>`))
   +(m.maint.length?"<h3>الصيانة</h3>"+tbl(["م","الكود","الاسم","السن","الخدمة"],m.maint.map((c,i)=>`<tr><td>${i+1}</td>${cd(c)}<td>${esc(c.n)}</td><td>${nf(c.a)}</td><td>${esc(c.svc)}</td></tr>`)):"")}
@@ -79,5 +82,5 @@ function body(){const el=document.getElementById("main");let h="";
   if(L){const rows=a=>a.map((c,i)=>`<tr><td>${i+1}</td>${cd(c)}<td>${esc(c.n)}</td><td>${nf(c.a)}</td><td>${esc(c.note)}</td></tr>`);
    h+="<h3>قائمة انتظار الكشف ("+L.examWait.length+")</h3>"+tbl(["م","الكود","الاسم","السن","ملاحظات"],rows(L.examWait))+(L.maintWait&&L.maintWait.length?"<h3>قائمة انتظار الصيانة ("+L.maintWait.length+")</h3>"+tbl(["م","الكود","الاسم","السن","ملاحظات"],rows(L.maintWait)):"")}}
  el.innerHTML=h}
-render();
+route();
 </script></body></html>
